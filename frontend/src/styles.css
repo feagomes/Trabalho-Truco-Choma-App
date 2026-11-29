@@ -186,6 +186,7 @@ input {
 }
 input::placeholder { color: #adb9af; opacity: 1; }
 input[aria-invalid="true"] { border-color: var(--error); }
+.practice-start { margin-top: .65rem; }
 .entry-panel form > .button { margin-top: .6rem; min-height: 3rem; }
 .field-error { color: var(--error); font-size: .875rem; }
 .notice, .connection {
@@ -278,6 +279,10 @@ input[aria-invalid="true"] { border-color: var(--error); }
   background:
     repeating-linear-gradient(125deg, #ffffff05 0 1px, transparent 1px 5px),
     radial-gradient(ellipse at 50% 50%, #2a6653 0%, #194738 62%, #12382c 100%);
+}
+.felt.felt-practice {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "table" "turn";
 }
 .seat { min-width: 0; padding: .56rem .6rem; border: 1px solid #bdd3c54a; border-radius: .7rem; background: #0f3229; }
 .seat-left { grid-area: left; }

@@ -1,6 +1,6 @@
 # Contrato HTTP da primeira versão
 
-Contrato proposto para TTC-1 e TTC-2. As rotas de sala serão implementadas na sprint. A base já expõe GET /health.
+Contrato das salas e partidas do Trabalho Truco Choma. A rota GET /health verifica se a API está em execução.
 
 ## Rotas
 
@@ -8,12 +8,16 @@ A API local usa http://localhost:3000. No navegador, use o prefixo /api. Em dese
 
 | Método e rota | Corpo | Sucesso |
 | --- | --- | --- |
-| POST /rooms | { nickname } | 201 com { token, room }. Cria a sala e a sessão do anfitrião. |
+| POST /rooms | { nickname, mode? } | 201 com { token, room }. O modo padrão é MULTIPLAYER. |
 | POST /rooms/:code/join | { nickname } | 201 com { token, room }. Ocupa a primeira vaga livre. |
 | GET /rooms/:code | — | 200 com { room }. |
 | POST /rooms/:code/actions | { type, version, ...campos } | 200 com { room }. Aplica a ação e retorna a nova visão. |
 
 GET da sala e POST de ações exigem o cabeçalho `Authorization: Bearer <token>`. O navegador guarda código e token em sessionStorage para recuperar a mesma aba. Cada resposta da sala leva Cache-Control: no-store.
+
+## Treino solo
+
+Envie mode com valor PRACTICE ao criar uma sala para começar diretamente na mesa com uma pessoa. A API distribui três cartas e a vira. PLAY_CARD mantém o turno com a mesma pessoa e encerra o treino após a terceira carta. O treino tem placar zerado e vencedor nulo. As salas em modo MULTIPLAYER continuam iniciando com quatro participantes.
 
 ## Ações
 
@@ -28,6 +32,7 @@ Toda ação leva a versão inteira exibida pelo cliente. O servidor incrementa a
 
 | Campo | Formato |
 | --- | --- |
+| mode | MULTIPLAYER ou PRACTICE. |
 | code, version, status | Código de convite, inteiro monotônico e WAITING, PLAYING ou FINISHED. |
 | players | Lista de { id, nickname, seat, team, cardsRemaining }. team é A ou B. |
 | me | { id, isHost, hand }. Cada carta tem { id, rank, suit }. |

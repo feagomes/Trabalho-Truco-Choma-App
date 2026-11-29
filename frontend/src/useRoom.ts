@@ -123,14 +123,14 @@ export function useRoom() {
     };
   }, [session, finished, apply, leave]);
 
-  async function join(nickname: string, code = '') {
+  async function join(nickname: string, code = '', practice = false) {
     if (mutation.current || active.current) return;
     const controller = new AbortController();
     mutation.current = controller;
     setError('');
     setPending(true);
     try {
-      const result = await enterRoom(nickname, code, controller.signal);
+      const result = await enterRoom(nickname, code, controller.signal, practice);
       if (controller.signal.aborted) return;
       const next = { code: result.room.code, token: result.token };
       active.current = next;

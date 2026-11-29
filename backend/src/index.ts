@@ -10,7 +10,8 @@ type Play = { playerId: string; card: Card };
 type Round = { handNumber: number; plays: Play[]; winner: Team | null };
 type CompletedHand = { number: number; winner: Team | null; points: number };
 type Hand = { number: number; vira: Card; turnPlayerId: string | null; value: number; table: Play[]; pendingTruco: { callerId: string; responderId: string } | null; openedBySeat: number; roundOpenerId: string; roundWinners: (Team | null)[]; trucoCalled: boolean };
-type Room = { code: string; version: number; status: 'WAITING' | 'PLAYING' | 'FINISHED'; players: Player[]; hostId: string; score: Record<Team, number>; winner: Team | null; hand: Hand | null; lastRound: Round | null; lastHand: CompletedHand | null };
+type RoomMode = 'MULTIPLAYER' | 'PRACTICE';
+type Room = { code: string; mode: RoomMode; version: number; status: 'WAITING' | 'PLAYING' | 'FINISHED'; players: Player[]; hostId: string; score: Record<Team, number>; winner: Team | null; hand: Hand | null; lastRound: Round | null; lastHand: CompletedHand | null };
 type Session = { roomCode: string; playerId: string };
 
 const app = express();
@@ -64,11 +65,11 @@ function view(room: Room, playerId?: string) {
   if (me && room.status === 'WAITING' && me.id === room.hostId && room.players.length === 4) allowedActions.push('START');
   if (me && room.status === 'PLAYING' && room.hand?.turnPlayerId === me.id && !room.hand.pendingTruco) {
     if (me.cards.length) allowedActions.push('PLAY_CARD');
-    if (room.hand.value === 1 && !room.hand.trucoCalled) allowedActions.push('CALL_TRUCO');
+    if (room.mode === 'MULTIPLAYER' && room.hand.value === 1 && !room.hand.trucoCalled) allowedActions.push('CALL_TRUCO');
   }
   if (me && room.hand?.pendingTruco?.responderId === me.id) allowedActions.push('RESPOND_TRUCO');
   return {
-    code: room.code, version: room.version, status: room.status,
+    code: room.code, mode: room.mode, version: room.version, status: room.status,
     players: room.players.map(({ id, nickname, seat, team, cards }) => ({ id, nickname, seat, team, cardsRemaining: cards.length })),
     me: me ? { id: me.id, isHost: me.id === room.hostId, hand: me.cards } : null,
     score: room.score, winner: room.winner, hand, lastRound: room.lastRound, lastHand: room.lastHand, allowedActions,
@@ -142,12 +143,19 @@ function act(room: Room, playerId: string, input: Record<string, unknown>) {
     if (index < 0) fail(409, 'INVALID_ACTION', 'A carta não está na sua mão.');
     const [card] = p.cards.splice(index, 1);
     hand.table.push({ playerId, card });
+    if (room.mode === 'PRACTICE') {
+      if (p.cards.length === 0) {
+        room.status = 'FINISHED';
+        hand.turnPlayerId = null;
+      }
+      return;
+    }
     hand.turnPlayerId = room.players[(p.seat + 1) % 4].id;
     if (hand.table.length === 4) finishRound(room);
     return;
   }
   if (input.type === 'CALL_TRUCO') {
-    if (hand.pendingTruco || hand.turnPlayerId !== playerId || hand.trucoCalled) fail(403, 'ACTION_FORBIDDEN', 'Truco indisponível.');
+    if (room.mode === 'PRACTICE' || hand.pendingTruco || hand.turnPlayerId !== playerId || hand.trucoCalled) fail(403, 'ACTION_FORBIDDEN', 'Truco indisponível.');
     hand.trucoCalled = true;
     hand.pendingTruco = { callerId: playerId, responderId: room.players[(p.seat + 1) % 4].id };
     return;
@@ -167,10 +175,13 @@ app.post('/rooms', (request, response, next) => {
   try {
     const nickname = request.body?.nickname;
     if (typeof nickname !== 'string' || nickname.trim().length < 1 || nickname.trim().length > 20) fail(400, 'INVALID_INPUT', 'Apelido inválido.');
+    const mode = request.body?.mode ?? 'MULTIPLAYER';
+    if (mode !== 'MULTIPLAYER' && mode !== 'PRACTICE') fail(400, 'INVALID_INPUT', 'Modo de jogo inválido.');
     let code = roomCode();
     while (rooms.has(code)) code = roomCode();
     const id = randomBytes(12).toString('hex');
-    const room: Room = { code, version: 1, status: 'WAITING', players: [{ id, nickname: nickname.trim(), seat: 0, team: 'A', cards: [] }], hostId: id, score: { A: 0, B: 0 }, winner: null, hand: null, lastRound: null, lastHand: null };
+    const room: Room = { code, mode, version: 1, status: mode === 'PRACTICE' ? 'PLAYING' : 'WAITING', players: [{ id, nickname: nickname.trim(), seat: 0, team: 'A', cards: [] }], hostId: id, score: { A: 0, B: 0 }, winner: null, hand: null, lastRound: null, lastHand: null };
+    if (mode === 'PRACTICE') startHand(room, 1, 0);
     const access = token(); rooms.set(code, room); sessions.set(access, { roomCode: code, playerId: id });
     response.set('Cache-Control', 'no-store').status(201).json({ token: access, room: view(room, id) });
   } catch (error) { next(error); }

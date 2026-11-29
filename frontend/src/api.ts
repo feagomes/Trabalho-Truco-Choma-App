@@ -17,6 +17,7 @@ export type Action =
 
 export type Room = {
   code: string;
+  mode?: 'MULTIPLAYER' | 'PRACTICE';
   version: number;
   status: 'WAITING' | 'PLAYING' | 'FINISHED';
   players: Player[];
@@ -144,9 +145,11 @@ function roomPath(code: string) {
   return '/rooms/' + encodeURIComponent(code);
 }
 
-export async function enterRoom(nickname: string, code: string, signal: AbortSignal): Promise<JoinResponse> {
+export async function enterRoom(
+  nickname: string, code: string, signal: AbortSignal, practice = false,
+): Promise<JoinResponse> {
   const result = await requestRoom(code ? roomPath(code) + '/join' : '/rooms', signal, {
-    body: { nickname },
+    body: practice ? { nickname, mode: 'PRACTICE' } : { nickname },
   });
   if (typeof result.token !== 'string' || !result.token) {
     throw new ApiError('UNAVAILABLE', 'O servidor não devolveu a sessão da sala.');

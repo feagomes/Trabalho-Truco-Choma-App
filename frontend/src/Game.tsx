@@ -166,6 +166,7 @@ export function Table({ room, pending, act }: Controls) {
   const hand = room.hand;
   if (!hand) return null;
 
+  const practice = room.mode === 'PRACTICE';
   const me = room.players.find((player) => player.id === room.me.id);
   const mySeat = me?.seat ?? 0;
   const truco = hand.pendingTruco;
@@ -181,14 +182,16 @@ export function Table({ room, pending, act }: Controls) {
     <section className="game">
       <div className="game-header">
         <div>
-          <h1 id="screen-title" tabIndex={-1}>Mesa de jogo</h1>
-          <p>Mão {hand.number} · Vale {hand.value} {hand.value === 1 ? 'ponto' : 'pontos'}</p>
+          <h1 id="screen-title" tabIndex={-1}>{practice ? 'Treino solo' : 'Mesa de jogo'}</h1>
+          {practice ? <p>Jogue as três cartas da sua mão.</p> : (
+            <p>Mão {hand.number} · Vale {hand.value} {hand.value === 1 ? 'ponto' : 'pontos'}</p>
+          )}
         </div>
-        <Score room={room} />
+        {!practice && <Score room={room} />}
       </div>
 
-      <div className="felt">
-        {(['left', 'top', 'right'] as const).map((position, index) => {
+      <div className={practice ? 'felt felt-practice' : 'felt'}>
+        {!practice && (['left', 'top', 'right'] as const).map((position, index) => {
           const seat = (mySeat + [3, 2, 1][index]) % 4;
           const player = room.players.find((person) => person.seat === seat);
           return <Seat key={position} player={player} self={room.me.id} position={position}
@@ -204,9 +207,9 @@ export function Table({ room, pending, act }: Controls) {
             {hand.table.length ? (
               <ul className="table-cards">
                 {hand.table.map(({ playerId, card }) => (
-                  <li key={playerId}>
+                  <li key={card.id}>
                     <CardFace card={card} />
-                    <span>{room.players.find((person) => person.id === playerId)?.nickname ?? 'Jogador'}</span>
+                    {!practice && <span>{room.players.find((person) => person.id === playerId)?.nickname ?? 'Jogador'}</span>}
                   </li>
                 ))}
               </ul>
@@ -239,7 +242,7 @@ export function Table({ room, pending, act }: Controls) {
         <div className="hand-heading">
           <div>
             <h2>Suas cartas</h2>
-            {me && <p className={'hand-team team-' + me.team}>Dupla {me.team}</p>}
+            {!practice && me && <p className={'hand-team team-' + me.team}>Dupla {me.team}</p>}
           </div>
           {room.allowedActions.includes('CALL_TRUCO') && !truco && (
             <button className="button button-primary" disabled={!allowed('CALL_TRUCO')}
@@ -265,6 +268,16 @@ export function Table({ room, pending, act }: Controls) {
 }
 
 export function FinalScore({ room, onBack }: { room: Room; onBack: () => void }) {
+  if (room.mode === 'PRACTICE') {
+    return (
+      <section className="finished">
+        <h1 id="screen-title" tabIndex={-1}>Treino concluído</h1>
+        <p>Você jogou as três cartas.</p>
+        <button className="button button-primary" onClick={onBack}>Voltar à entrada</button>
+      </section>
+    );
+  }
+
   return (
     <section className="finished">
       <span className="finish-suit" aria-hidden="true">♣</span>

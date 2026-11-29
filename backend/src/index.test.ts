@@ -29,6 +29,40 @@ async function play(code: string, players: {token: string; id: string}[], room: 
 }
 
 describe('Truco Choma backend HTTP', () => {
+  it('starts a solo practice immediately and lets the same player play all three cards', async () => {
+    const created = await request('/rooms', 'POST', { nickname: 'Treino', mode: 'PRACTICE' });
+    assert.equal(created.status, 201);
+    const { token } = created.data;
+    let room = created.data.room;
+    const path = '/rooms/' + room.code;
+    assert.equal(room.mode, 'PRACTICE');
+    assert.equal(room.status, 'PLAYING');
+    assert.equal(room.players.length, 1);
+    assert.equal(room.hand.turnPlayerId, room.me.id);
+    assert.deepEqual(room.allowedActions, ['PLAY_CARD']);
+    const cards = room.me.hand.map((card: { id: string }) => card.id);
+    assert.equal(new Set([...cards, room.hand.vira.id]).size, 4);
+    assert.equal((await request(path + '/join', 'POST', { nickname: 'Outro' })).status, 409);
+    const action = (payload: object) => request(path + '/actions', 'POST', { version: room.version, ...payload }, token);
+    assert.equal((await action({ type: 'CALL_TRUCO' })).status, 403);
+
+    for (const cardId of cards) {
+      const result = await action({ type: 'PLAY_CARD', cardId });
+      assert.equal(result.status, 200);
+      room = result.data.room;
+      assert.equal(room.hand.table.at(-1).card.id, cardId);
+      assert.equal(room.me.hand.length + room.hand.table.length, 3);
+      if (room.me.hand.length) assert.equal(room.hand.turnPlayerId, room.me.id);
+    }
+
+    assert.equal(room.status, 'FINISHED');
+    assert.equal(room.hand.turnPlayerId, null);
+    assert.deepEqual(room.allowedActions, []);
+    assert.deepEqual(room.score, { A: 0, B: 0 });
+    assert.equal(room.winner, null);
+    assert.equal((await action({ type: 'PLAY_CARD', cardId: cards[0] })).status, 409);
+  });
+
   it('distributes 12 unique cards and keeps other hands private', async () => {
     const { code, players, room } = await createGame();
     const cards: string[] = [];

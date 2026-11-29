@@ -9,7 +9,7 @@ function Entry({
 }: {
   pending: boolean;
   error: string;
-  onSubmit: (nickname: string, code?: string) => void;
+  onSubmit: (nickname: string, code?: string, practice?: boolean) => void;
 }) {
   const [entering, setEntering] = useState(false);
   const [nickname, setNickname] = useState('');
@@ -108,6 +108,11 @@ function Entry({
             {pending ? 'Conectando…' : entering ? 'Entrar na sala' : 'Criar minha sala'}
           </button>
         </form>
+        <button type="button" className="button button-outline practice-start" disabled={pending} onClick={() => {
+          setValidation({ nickname: '', code: '' });
+          setHideError(false);
+          onSubmit('Jogador', undefined, true);
+        }}>Treinar sozinho</button>
       </div>
     </section>
   );
@@ -127,7 +132,7 @@ export function App() {
         <div className="wordmark"><span aria-hidden="true">♠</span> Truco Choma</div>
         {session && screen !== 'FINISHED' && (
           <button className="button button-quiet" onClick={() => {
-            if (screen !== 'PLAYING' || window.confirm('Voltar à entrada encerra a sessão nesta aba. Sua vaga continuará ocupada. Sair da mesa?')) {
+            if (screen !== 'PLAYING' || room?.mode === 'PRACTICE' || window.confirm('Voltar à entrada encerra a sessão nesta aba. Sua vaga continuará ocupada. Sair da mesa?')) {
               leave();
             }
           }}>Voltar à entrada</button>
