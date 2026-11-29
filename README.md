@@ -8,23 +8,23 @@ Base da aplicação web para uma partida de truco paulista adaptado em duplas. A
 - **backend/** — Express e TypeScript.
 - **docs/** — Contrato da API e pasta de evidências da integração.
 
-## Rodar a base
+## Como executar
 
-Use Node.js 22.12 ou superior e npm. Na raiz, execute:
+Requisitos: Node.js 22.12 ou superior e npm. Na raiz do projeto:
 
-```sh
-npm --prefix frontend ci
-npm --prefix backend ci
-```
-
-Em terminais separados:
-
-```sh
-npm --prefix frontend run dev
-npm --prefix backend run dev
-```
-
-A página inicial abre em [localhost:5173](http://localhost:5173) e o endpoint de saúde responde em [localhost:3000/health](http://localhost:3000/health). A partida será implementada nas duas tarefas da sprint.
+1. Instale as dependências:
+   ```sh
+   npm --prefix frontend ci
+   npm --prefix backend ci
+   ```
+2. Inicie frontend e backend em terminais separados:
+   ```sh
+   npm --prefix frontend run dev
+   ```
+   ```sh
+   npm --prefix backend run dev
+   ```
+3. Abra [http://localhost:5173](http://localhost:5173) no navegador. A API fica disponível em [http://localhost:3000/health](http://localhost:3000/health).
 
 ## TTC Sprint 1
 
